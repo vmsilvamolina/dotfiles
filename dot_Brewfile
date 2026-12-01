@@ -1,0 +1,37 @@
+# Software required by these dotfiles. Installed by chezmoi
+# (run_onchange_before_10-install-packages.sh.tmpl) on every change to this file.
+
+# Shell, prompt & terminal tools
+brew "powerlevel10k"
+brew "eza"
+brew "bat"
+brew "fzf"
+brew "ripgrep"
+brew "tree"
+brew "tmux"
+brew "neovim"
+
+# Dotfiles & git
+brew "chezmoi"
+brew "git"
+brew "gh"
+brew "gnupg"
+
+# Version managers initialised in .zshrc / .zprofile
+brew "rbenv"
+brew "pyenv"
+
+# Kubernetes & cloud (aliases and functions in .zshrc)
+# Skipped when kubectl already comes from elsewhere (e.g. Docker Desktop in /usr/local/bin)
+brew "kubernetes-cli" unless File.exist?("/usr/local/bin/kubectl")
+brew "helm@3"
+brew "k9s"
+brew "azure-cli"
+
+# Containers (docker aliases in .zshrc)
+brew "colima"
+brew "docker"
+
+# Apps & fonts
+cask "kitty" unless File.exist?("/Applications/kitty.app")
+cask "font-hack-nerd-font"

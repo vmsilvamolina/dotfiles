@@ -1,0 +1,22 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Re-runs whenever dot_Brewfile changes: {{ include "dot_Brewfile" | sha256sum }}
+set -euo pipefail
+
+if ! command -v brew >/dev/null 2>&1; then
+  if [ ! -x /opt/homebrew/bin/brew ]; then
+    echo "Installing Homebrew..."
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
+# Install what is missing; never upgrade what is already installed.
+export HOMEBREW_BUNDLE_NO_UPGRADE=1
+BREWFILE={{ joinPath .chezmoi.sourceDir "dot_Brewfile" | quote }}
+if brew bundle check --file="$BREWFILE" >/dev/null 2>&1; then
+  echo "Brewfile: everything already installed"
+else
+  brew bundle install --file="$BREWFILE"
+fi
+{{ end -}}

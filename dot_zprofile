@@ -1,0 +1,5 @@
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+# Added by `rbenv init` on Sat Aug 16 17:57:54 -03 2025
+eval "$(rbenv init - --no-rehash zsh)"

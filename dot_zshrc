@@ -329,7 +329,7 @@ function ej() {
 # Toggl integration
 # ---------------------
 
-source ~/.config/toggl_report.sh
+[[ -f ~/.config/toggl_report.sh ]] && source ~/.config/toggl_report.sh
 
 # Load toggl credentials from Keychain (lazy, doesn't block shell startup)
 function _toggl_load_env() {
