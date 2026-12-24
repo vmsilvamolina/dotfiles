@@ -3,3 +3,6 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 # Added by `rbenv init` on Sat Aug 16 17:57:54 -03 2025
 eval "$(rbenv init - --no-rehash zsh)"
+
+# User binaries (claude, agy, aws, ghstreak...). Also needed by non-interactive login shells.
+export PATH="$HOME/.local/bin:$PATH"

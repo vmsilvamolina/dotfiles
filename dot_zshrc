@@ -145,6 +145,7 @@ eval "$(rbenv init - zsh)"
 
 export PATH="/opt/homebrew/opt/helm@3/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+typeset -U path PATH  # dedupe PATH entries
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/victor/.lmstudio/bin"
