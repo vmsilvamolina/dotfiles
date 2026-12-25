@@ -1,0 +1,105 @@
+name: bootstrap
+
+# Applies these dotfiles on a clean macOS runner, exactly like a new Mac would,
+# and checks that the shell, prompt, tmux, Neovim and theme come up correctly.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays: catch upstream breakage (Homebrew, Oh My Zsh, plugins)
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install chezmoi (same installer as a new Mac)
+        run: |
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: chezmoi init --apply (this commit)
+        # --force: the runner ships its own dotfiles; overwrite them without prompting.
+        run: chezmoi init --apply --force --verbose --source="$GITHUB_WORKSPACE"
+
+      - name: Target state matches source
+        run: chezmoi verify
+
+      - name: Second apply is a no-op (scripts must not re-run)
+        run: |
+          out=$(chezmoi apply --force --verbose 2>&1)
+          echo "$out"
+          if grep -qE 'install-packages|install-tmux-plugins' <<<"$out"; then
+            echo "::error::run_onchange scripts ran again on an unchanged source"
+            exit 1
+          fi
+
+      - name: Packages installed
+        run: HOMEBREW_BUNDLE_NO_UPGRADE=1 brew bundle check --verbose --file="$GITHUB_WORKSPACE/dot_Brewfile"
+
+      - name: Externals cloned
+        run: |
+          test -f ~/.oh-my-zsh/oh-my-zsh.sh
+          test -x ~/.tmux/plugins/tpm/tpm
+
+      - name: zsh starts cleanly with the full config
+        # `script` gives zsh a pseudo-terminal: without one, job control and
+        # Powerlevel10k's gitstatus print warnings that are not real problems.
+        run: |
+          cat > "$RUNNER_TEMP/zcheck.zsh" <<'ZSH'
+          set -e
+          [[ $BAT_THEME == "Catppuccin Mocha" ]]
+          [[ $POWERLEVEL9K_DIR_BACKGROUND == "#89b4fa" ]]
+          [[ -n $FZF_DEFAULT_OPTS ]]
+          whence -w cat ls ll kgp
+          (( $+functions[_az_subscription] ))
+          echo "ZSH_CHECKS_OK"
+          ZSH
+          script -q "$RUNNER_TEMP/zsh.log" zsh -i -c "source $RUNNER_TEMP/zcheck.zsh" </dev/null >/dev/null 2>&1 || true
+          tr -d '\r' < "$RUNNER_TEMP/zsh.log" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tee "$RUNNER_TEMP/zsh-clean.log"
+          grep -q ZSH_CHECKS_OK "$RUNNER_TEMP/zsh-clean.log" || { echo "::error::zsh checks did not pass"; exit 1; }
+          if grep -iE 'command not found|no such file|parse error|error' "$RUNNER_TEMP/zsh-clean.log"; then
+            echo "::error::zsh printed errors on startup"
+            exit 1
+          fi
+
+      - name: Theme assets present
+        run: |
+          bat --list-themes | grep -qx "Catppuccin Mocha"
+          test -f ~/.config/eza/theme.yml
+          test -f ~/.config/kitty/catppuccin-mocha.conf
+          ls ~/Library/Fonts | grep -qi "HackNerdFont"
+          test -f "$HOME/Library/Application Support/k9s/skins/catppuccin-mocha.yaml"
+
+      - name: tmux loads Dracula layout with Catppuccin accent
+        run: |
+          test -d ~/.tmux/plugins/tmux
+          tmux -f ~/.tmux.conf new-session -d -s ci 'sleep 30'
+          sleep 2
+          tmux show -g status-style | tee /dev/stderr | grep -q '#313244'
+          tmux show -gw window-status-current-format | grep -q '#b4befe'
+          tmux show -g pane-active-border-style | grep -q '#b4befe'
+          tmux kill-server
+
+      - name: Neovim installs plugins and uses Catppuccin
+        run: |
+          nvim --headless "+Lazy! sync" +qa
+          scheme=$(nvim --headless +'lua io.write(vim.g.colors_name or "none")' +qa 2>&1 | tail -n1)
+          echo "colorscheme: $scheme"
+          [[ $scheme == catppuccin* ]]
