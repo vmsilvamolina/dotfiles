@@ -148,11 +148,11 @@ export PATH="$HOME/.local/bin:$PATH"
 typeset -U path PATH  # dedupe PATH entries
 
 # Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/victor/.lmstudio/bin"
+export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
 
 # opencode
-export PATH=/Users/victor/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
 
 # ---------------------
 # Completions
@@ -196,7 +196,7 @@ alias nosleep-off='sudo pmset -a disablesleep 0'
 #alias docker='podman'
 alias disor='docker images --format "{{.Size}}\t{{.Repository}}:{{.Tag}}" | sort -rh'
 
-alias torr='/Users/victor/Documents/dev/personal/torr/.venv/bin/torr'
+alias torr="$HOME/Documents/dev/personal/torr/.venv/bin/torr"
 
 ## Kubernetes
 alias k='kubectl'
@@ -240,7 +240,7 @@ function highlight() {
 
 # List blog posts
 function blogCount() {
-  find /Users/victor/Documents/dev/personal/vmsilvamolina.github.io/_posts/ -maxdepth 1 -type d -name "[0-9][0-9][0-9][0-9]" | sort | \
+  find "$HOME/Documents/dev/personal/vmsilvamolina.github.io/_posts/" -maxdepth 1 -type d -name "[0-9][0-9][0-9][0-9]" | sort | \
     while read -r dir; do
       n=$(find "$dir" -type f | wc -l);
       printf "%4d : %s\n" $n "$(basename "$dir")";
@@ -323,7 +323,7 @@ function delk() {
 
 # Function for exam review practice
 function ej() {
-  local dir="/Users/victor/Documents/dev/facultad/DevOps/repaso/ejercicio$1"
+  local dir="$HOME/Documents/dev/facultad/DevOps/repaso/ejercicio$1"
   cd "$dir" && clear && cowsay -f tux < README.md
 }
 
