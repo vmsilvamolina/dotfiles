@@ -34,9 +34,16 @@ jobs:
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Put this checkout at chezmoi's default source dir
+        # --source on init is not persisted, so later chezmoi commands would look
+        # in ~/.local/share/chezmoi. A new Mac clones there too.
+        run: |
+          mkdir -p "$HOME/.local/share"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/.local/share/chezmoi"
+
       - name: chezmoi init --apply (this commit)
         # --force: the runner ships its own dotfiles; overwrite them without prompting.
-        run: chezmoi init --apply --force --verbose --source="$GITHUB_WORKSPACE"
+        run: chezmoi init --apply --force --verbose
 
       - name: Target state matches source
         run: chezmoi verify
